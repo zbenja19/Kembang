@@ -1,70 +1,71 @@
 import { createContext, useContext, useState } from 'react';
+import api from '../service/api';
 
 const AuthContext = createContext(null);
 
-// Administradores fijos
-const ADMINS = [
-  { email: 'lucianocontreras@gmail.com', password: 'admin123', role: 'admin', name: 'AdministradorLucianoContreras' },
-  { email: 'benjamintrujillo@gmail.com', password: 'admin321', role: 'admin', name: 'AdministradorBenjaminTrujillo' },
-];
-
-// Clientes registrados (se guardan en el navegador)
-const cargarRegistrados = () => {
+const leerUsuario = () => {
+  if (!localStorage.getItem('token')) return null;
   try {
-    return JSON.parse(localStorage.getItem('registeredUsers')) || [];
+    return JSON.parse(localStorage.getItem('user'));
   } catch {
-    return [];
+    return null;
   }
 };
 
+const mensajeError = (error, porDefecto) => {
+  const data = error.response?.data;
+  if (data?.error) return data.error;
+  if (data && typeof data === 'object') return Object.values(data).join(' ');
+  return porDefecto;
+};
+
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
+  const [user, setUser] = useState(leerUsuario);
+
+  const guardarSesion = (data) => {
+    const usuario = { nombre: data.nombre, email: data.email, rol: data.rol };
+    localStorage.setItem('token', data.token);
+    localStorage.setItem('user', JSON.stringify(usuario));
+    setUser(usuario);
+  };
+
+  const login = async (email, password) => {
     try {
-      return JSON.parse(localStorage.getItem('user'));
-    } catch {
-      return null;
+      const response = await api.post('/api/v1/auth/login', { email, password });
+      guardarSesion(response.data);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: mensajeError(error, 'No se pudo iniciar sesión.') };
     }
-  });
-
-  const iniciarSesion = (found) => {
-    const { password: _omit, ...safeUser } = found;
-    setUser(safeUser);
-    localStorage.setItem('user', JSON.stringify(safeUser));
   };
 
-  const login = (email, password) => {
-    const emailNorm = email.trim().toLowerCase();
-    const found = [...ADMINS, ...cargarRegistrados()].find(
-      (u) => u.email.toLowerCase() === emailNorm && u.password === password
-    );
-    if (!found) return false;
-    iniciarSesion(found);
-    return true;
-  };
-
-  // Devuelve { ok, error }
-  const register = ({ name, email, password }) => {
-    const emailNorm = email.trim().toLowerCase();
-    const registrados = cargarRegistrados();
-
-    const existe = [...ADMINS, ...registrados].some(
-      (u) => u.email.toLowerCase() === emailNorm
-    );
-    if (existe) return { ok: false, error: 'Ya existe una cuenta con ese correo.' };
-
-    const nuevo = { id: Date.now(), name: name.trim(), email: emailNorm, password, role: 'cliente' };
-    localStorage.setItem('registeredUsers', JSON.stringify([...registrados, nuevo]));
-    iniciarSesion(nuevo);
-    return { ok: true };
+  const register = async ({ name, email, password }) => {
+    try {
+      const response = await api.post('/api/v1/auth/register', { nombre: name, email, password });
+      guardarSesion(response.data);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: mensajeError(error, 'No se pudo crear la cuenta.') };
+    }
   };
 
   const logout = () => {
-    setUser(null);
+    localStorage.removeItem('token');
     localStorage.removeItem('user');
+    setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, isAdmin: user?.role === 'admin' }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        login,
+        register,
+        logout,
+        isAdmin: user?.rol === 'ADMIN',
+        isVendedor: user?.rol === 'VENDEDOR',
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

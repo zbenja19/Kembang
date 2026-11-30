@@ -14,7 +14,7 @@ export default function Register() {
   const handleChange = (e) =>
     setForm({ ...form, [e.target.name]: e.target.value });
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
 
@@ -25,7 +25,7 @@ export default function Register() {
       return setError('Las contraseñas no coinciden.');
     }
 
-    const result = register({
+    const result =  await register({
       name: form.name,
       email: form.email,
       password: form.password,
