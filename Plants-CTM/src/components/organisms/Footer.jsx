@@ -41,7 +41,7 @@ function Footer() {
             <h6 className="fw-bold">Contacto</h6>
             <ul className="list-unstyled small">
               <li>contacto@kembang.cl</li>
-              <li>+56 9 1234 5678</li>
+              <li>+56 9 77058522</li>
               <li>Santiago, Chile</li>
             </ul>
           </Col>
