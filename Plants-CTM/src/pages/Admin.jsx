@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Container, Table, Form, Button, Row, Col, Image } from 'react-bootstrap';
+import { Container, Table, Form, Button, Row, Col, Image, Alert } from 'react-bootstrap';
 import { useProducts } from '../context/ProductsContext';
 
 const EMPTY = {
@@ -7,57 +7,76 @@ const EMPTY = {
   price: '',
   stock: '',
   descuento: 0,
-  categoria: '',
+  categoriaId: '',
   image: '',
   description: '',
 };
 
+const mensajeError = (error) => {
+  const data = error.response?.data;
+  if (data?.error) return data.error;
+  if (data && typeof data === 'object') return Object.values(data).join(' ');
+  return 'No se pudo completar la operación.';
+};
+
 export default function Admin() {
-  const { products, addProduct, updateProduct, deleteProduct, resetProducts } = useProducts();
+  const { products, categorias, addProduct, updateProduct, deleteProduct } = useProducts();
   const [form, setForm] = useState(EMPTY);
   const [editingId, setEditingId] = useState(null);
+  const [error, setError] = useState('');
+  const [guardando, setGuardando] = useState(false);
 
   const handleChange = (e) =>
     setForm({ ...form, [e.target.name]: e.target.value });
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const data = {
-      ...form,
-      price: Number(form.price),
-      stock: Number(form.stock) || 0,
-      descuento: Number(form.descuento) || 0,
-    };
-    if (editingId) {
-      updateProduct(editingId, data);
-    } else {
-      addProduct(data);
+    setError('');
+    setGuardando(true);
+    try {
+      if (editingId) {
+        await updateProduct(editingId, form);
+      } else {
+        await addProduct(form);
+      }
+      setForm(EMPTY);
+      setEditingId(null);
+    } catch (err) {
+      setError(mensajeError(err));
+    } finally {
+      setGuardando(false);
     }
-    setForm(EMPTY);
-    setEditingId(null);
   };
 
   const startEdit = (product) => {
     setEditingId(product.id);
     setForm({ ...EMPTY, ...product });
+    setError('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const cancelEdit = () => {
     setEditingId(null);
     setForm(EMPTY);
+    setError('');
   };
 
-  const handleDelete = (product) => {
-    if (window.confirm(`¿Eliminar "${product.name}"?`)) {
-      deleteProduct(product.id);
+  const handleDelete = async (product) => {
+    if (!window.confirm(`¿Eliminar "${product.name}"?`)) return;
+    setError('');
+    try {
+      await deleteProduct(product.id);
       if (editingId === product.id) cancelEdit();
+    } catch (err) {
+      setError(mensajeError(err));
     }
   };
 
   return (
     <Container className="my-5">
       <h1 className="mb-4">Panel de administración</h1>
+
+      {error && <Alert variant="danger">{error}</Alert>}
 
       <h5>{editingId ? 'Editar producto' : 'Nuevo producto'}</h5>
       <Form onSubmit={handleSubmit} className="mb-5">
@@ -106,15 +125,17 @@ export default function Admin() {
           </Col>
           <Col md={4}>
             <Form.Select
-              name="categoria"
-              value={form.categoria}
+              name="categoriaId"
+              value={form.categoriaId}
               onChange={handleChange}
               required
             >
               <option value="">Categoría</option>
-              <option value="Plantas">Plantas</option>
-              <option value="Maceteros">Maceteros</option>
-              <option value="Cuidado vegetal">Cuidado vegetal</option>
+              {categorias.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nombre}
+                </option>
+              ))}
             </Form.Select>
           </Col>
           <Col md={8}>
@@ -138,8 +159,8 @@ export default function Admin() {
             />
           </Col>
           <Col xs={12}>
-            <Button type="submit" className="me-2">
-              {editingId ? 'Guardar cambios' : 'Agregar producto'}
+            <Button type="submit" className="me-2" disabled={guardando}>
+              {guardando ? 'Guardando...' : editingId ? 'Guardar cambios' : 'Agregar producto'}
             </Button>
             {editingId && (
               <Button variant="outline-secondary" onClick={cancelEdit}>
@@ -150,18 +171,7 @@ export default function Admin() {
         </Row>
       </Form>
 
-      <div className="d-flex justify-content-between align-items-center mb-3">
-        <h5 className="mb-0">Productos ({products.length})</h5>
-        <Button
-          size="sm"
-          variant="outline-secondary"
-          onClick={() =>
-            window.confirm('¿Volver a los productos originales?') && resetProducts()
-          }
-        >
-          Restaurar originales
-        </Button>
-      </div>
+      <h5 className="mb-3">Productos ({products.length})</h5>
 
       <Table striped hover responsive className="align-middle">
         <thead>

@@ -1,45 +1,91 @@
 import { createContext, useContext, useState, useEffect } from 'react';
-import initialProducts from '../data/products';
+import { Container, Spinner, Alert } from 'react-bootstrap';
+import api from '../service/api';
 
 const ProductsContext = createContext(null);
 
-const cargarProductos = () => {
-  try {
-    const saved = localStorage.getItem('products');
-    if (!saved) return initialProducts;
-
-    const guardados = JSON.parse(saved);
-    return guardados.map((p) => {
-      const base = initialProducts.find((i) => i.id === p.id);
-      return base ? { ...base, ...p } : p;
-    });
-  } catch {
-    return initialProducts;
-  }
-};
+const desdeApi = (p) => ({
+  id: p.id,
+  name: p.nombre,
+  description: p.descripcion,
+  price: p.precio,
+  descuento: p.descuento,
+  stock: p.stock,
+  image: p.imagenUrl,
+  categoria: p.categoria?.nombre,
+  categoriaId: p.categoria?.id,
+});
 
 export function ProductsProvider({ children }) {
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  const [products, setProducts] = useState(cargarProductos);
+  const cargarProductos = async () => {
+    try {
+      const response = await api.get('/api/v1/productos');
+      setProducts(response.data.map(desdeApi));
+      setError('');
+    } catch {
+      setError('No se pudieron cargar los productos. Intenta recargar la página.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    localStorage.setItem('products', JSON.stringify(products));
-  }, [products]);
+    cargarProductos();
+  }, []);
 
-  const addProduct = (product) =>
-    setProducts((prev) => [...prev, { ...product, id: Date.now() }]);
+  const categorias = products
+    .filter((p, i, lista) => lista.findIndex((x) => x.categoriaId === p.categoriaId) === i)
+    .map((p) => ({ id: p.categoriaId, nombre: p.categoria }));
 
-  const updateProduct = (id, data) =>
-    setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, ...data } : p)));
+  const haciaApi = (data) => ({
+    nombre: data.name,
+    descripcion: data.description,
+    precio: Number(data.price),
+    descuento: Number(data.descuento) || 0,
+    stock: Number(data.stock) || 0,
+    imagenUrl: data.image,
+    categoria: categorias.find((c) => c.id === Number(data.categoriaId)),
+  });
 
-  const deleteProduct = (id) =>
-    setProducts((prev) => prev.filter((p) => p.id !== id));
+  const addProduct = async (data) => {
+    await api.post('/api/v1/productos', haciaApi(data));
+    await cargarProductos();
+  };
 
-  const resetProducts = () => setProducts(initialProducts);
+  const updateProduct = async (id, data) => {
+    await api.put(`/api/v1/productos/${id}`, haciaApi(data));
+    await cargarProductos();
+  };
+
+  const deleteProduct = async (id) => {
+    await api.delete(`/api/v1/productos/${id}`);
+    await cargarProductos();
+  };
+
+  if (loading) {
+    return (
+      <Container className="my-5 text-center">
+        <Spinner animation="border" variant="success" />
+        <p className="mt-3">Cargando productos...</p>
+      </Container>
+    );
+  }
+
+  if (error) {
+    return (
+      <Container className="my-5">
+        <Alert variant="danger">{error}</Alert>
+      </Container>
+    );
+  }
 
   return (
     <ProductsContext.Provider
-      value={{ products, addProduct, updateProduct, deleteProduct, resetProducts }}
+      value={{ products, categorias, addProduct, updateProduct, deleteProduct }}
     >
       {children}
     </ProductsContext.Provider>
