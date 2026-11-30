@@ -1,0 +1,51 @@
+/* Base */
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  --logo-size: 36px;
+}
+
+.logo__icono {
+  width: var(--logo-size);
+  height: var(--logo-size);
+}
+
+.logo__texto {
+  font-family: 'Fraunces', Georgia, serif;
+  font-weight: 600;
+  font-size: calc(var(--logo-size) * 0.75);
+  line-height: 1;
+  letter-spacing: -0.5px;
+  color: var(--logo-texto);
+}
+
+/* Colores de los pétalos y el centro */
+.logo__petalo--1 { fill: var(--logo-p1); }
+.logo__petalo--2 { fill: var(--logo-p2); }
+.logo__petalo--3 { fill: var(--logo-p3); }
+.logo__petalo--4 { fill: var(--logo-p2); }
+.logo__petalo--5 { fill: var(--logo-p1); }
+.logo__centro    { fill: #f2b84b; }
+
+/* Variante para fondos claros */
+.logo--claro {
+  --logo-p1: #14532d;
+  --logo-p2: #198754;
+  --logo-p3: #2f9e5f;
+  --logo-texto: #14532d;
+}
+
+/* Variante para fondos oscuros (tu navbar) */
+.logo--oscuro {
+  --logo-p1: #4fb477;
+  --logo-p2: #86d19f;
+  --logo-p3: #b6e6c6;
+  --logo-texto: #f6f3ea;
+}
+
+/* Tamaños */
+.logo--sm { --logo-size: 24px; }
+.logo--md { --logo-size: 36px; }
+.logo--lg { --logo-size: 64px; }
+.logo--xl { --logo-size: 120px; }

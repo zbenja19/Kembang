@@ -1,6 +1,7 @@
 import { Navbar, Nav, Container } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import Logo from '../atoms/Logo.jsx';
 
 function NavBar({ cantidad }) {
   const { user, logout, isAdmin } = useAuth();
@@ -8,7 +9,9 @@ function NavBar({ cantidad }) {
   return (
     <Navbar bg="dark" variant="dark" expand="lg">
       <Container>
-        <Navbar.Brand as={Link} to="/">Kembang</Navbar.Brand>
+        <Navbar.Brand as={Link} to="/" aria-label="Kembang, ir al inicio">
+          <Logo tamano="md" variante="oscuro" />
+        </Navbar.Brand>
         <Navbar.Toggle aria-controls="basic-navbar-nav" />
         <Navbar.Collapse id="basic-navbar-nav">
           <Nav className="me-auto">

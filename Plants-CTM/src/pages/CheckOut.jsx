@@ -46,7 +46,7 @@ function Checkout({ carrito, onVaciar }) {
     }
 
     if (!EMAIL_REGEX.test(correo.trim())) {
-      setError('Ingresa un correo válido, por ejemplo usuario@dominio.com');
+      setError('Ingresa un correo válido, por ejemplo usuario@gmail.com');
       return;
     }
 
