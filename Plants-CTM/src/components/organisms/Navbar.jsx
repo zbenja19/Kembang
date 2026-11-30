@@ -24,7 +24,7 @@ function NavBar({ cantidad }) {
           <Nav>
             {user ? (
               <>
-                <Navbar.Text className="me-3">{user.name}</Navbar.Text>
+                <Navbar.Text className="me-3">{user.nombre}</Navbar.Text>
                 <Nav.Link onClick={logout}>Cerrar sesión</Nav.Link>
               </>
             ) : (
