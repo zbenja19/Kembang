@@ -1,6 +1,7 @@
 import { Routes, Route } from 'react-router-dom';
 import { Toast, ToastContainer } from 'react-bootstrap';
 import { useState } from 'react';
+import Pedidos from './pages/Pedidos.jsx';
 import NavBar from './components/organisms/Navbar';
 import Footer from './components/organisms/Footer.jsx';
 import CartModal from './components/organisms/CartModal.jsx';
@@ -90,6 +91,7 @@ function App() {
               </AdminRoute>
             }
           />
+          <Route path='/pedidos' element={<Pedidos />} />
           <Route path='/login' element={<Login />} />
           <Route path='/register' element={<Register />} />
           <Route

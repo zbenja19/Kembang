@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
 function NavBar({ cantidad }) {
-  const { user, logout, isAdmin } = useAuth();
+  const { user, logout, isAdmin, isVendedor } = useAuth();
 
   return (
     <Navbar bg="dark" variant="dark" expand="lg">
@@ -16,6 +16,7 @@ function NavBar({ cantidad }) {
             <Nav.Link as={Link} to="/products">Productos</Nav.Link>
             <Nav.Link as={Link} to="/sales">Ofertas</Nav.Link>
             {isAdmin && <Nav.Link as={Link} to="/admin">Administrar</Nav.Link>}
+            {(isAdmin || isVendedor) && <Nav.Link as={Link} to="/pedidos">Pedidos</Nav.Link>}
           </Nav>
 
           <Nav>
